@@ -102,7 +102,7 @@
 	let sent = $state(-1); // the cost just copied: its icon shows a tick for a moment
 	async function send(c, i) {
 		const split = costSplit(c.entries);
-		const paid = c.entries.filter((e) => e.who).map((e) => e.date).sort()[0] ?? c.entries.map((e) => e.date).sort()[0] ?? '';
+		const paid = c.entries.filter((e) => e.who && e.amount > 0).map((e) => e.date).sort()[0] ?? c.entries.map((e) => e.date).sort()[0] ?? '';
 		const share = (p) => (split.total ? Math.round((split[p] / split.total) * 10000) / 100 : 0);
 		const who = share('cyan') === share('mint') ? '50/50%' : PEOPLE.map((p) => `${percent.format(share(p))}% ${data.names[p]}`).join(', ');
 		const line = [c.note.trim() || label(c), paid, `${formatKr(split.total)} kr`, who].filter(Boolean).join(', ');
@@ -459,7 +459,7 @@
 									<span class="date">{e.date}</span>
 									<span class="what">
 										{#if e.who}<Wallet size={15} />{:else if e.from === 'cyan'}<BanknoteArrowDown size={15} class="turn" />{:else}<BanknoteArrowUp size={15} class="turn" />{/if}
-										{#if e.who}{@render initial(e.who)} paid
+										{#if e.who}{@render initial(e.who)} {e.amount < 0 ? 'received' : 'paid'}
 										{:else}{@render initial(e.from)}<span class="arrow">→</span>{@render initial(e.to)}{/if}
 									</span>
 									<span class="amount">{formatAmount(e.amount)}</span>
@@ -501,7 +501,7 @@
 	{/if}
 </form>
 
-<Sheet title={entry?.who !== undefined ? (entry.refund ? 'refund' : 'payment') : entry ? transfer(entry) : ''} bind:open={entryOpen}>
+<Sheet title={entry?.who !== undefined ? (entry.refund ? 'refund/discount' : 'payment') : entry ? transfer(entry) : ''} bind:open={entryOpen}>
 	{#if entry}
 		{#key entry}
 			<form class="rename" onsubmit={saveEntry}>
@@ -518,7 +518,7 @@
 					<div class="payer" role="radiogroup" aria-label="payment or refund">
 						{#each [false, true] as refund (refund)}
 							<button type="button" role="radio" aria-checked={entry.refund === refund} class:chosen={entry.refund === refund} onclick={() => (entry.refund = refund)}>
-								{refund ? 'refund' : 'paid'}
+								{refund ? 'refund/discount' : 'paid'}
 							</button>
 						{/each}
 					</div>
