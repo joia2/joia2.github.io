@@ -121,11 +121,12 @@
 	const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD
 	// A transfer as written: John → Iago, Iago → John
 	const transfer = (e) => `${data.names[e.from]} → ${data.names[e.to]}`;
-	let entry = $state(null); // { cost, index (−1: new), who | from + to, date, amount (text) }
+	// A payment can be a refund (a reimbursement from the store): kept as a negative amount
+	let entry = $state(null); // { cost, index (−1: new), who | from + to, refund, date, amount (text) }
 	let entryOpen = $state(false);
 	function editEntry(cost, kind, index = -1) {
 		const e = cost.entries[index] ?? { date: today(), ...kind };
-		entry = { cost, index, ...e, amount: e.amount ? formatAmount(e.amount) : '' };
+		entry = { cost, index, ...e, refund: e.amount < 0, amount: e.amount ? formatAmount(Math.abs(e.amount)) : '' };
 		entryOpen = true;
 	}
 	let entryError = $state('');
@@ -134,8 +135,8 @@
 		const amount = parseAmount(entry.amount);
 		if (!amount || amount < 0) return (entryError = 'Enter the amount in kroner.');
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return (entryError = 'Enter the date.');
-		const { cost, index, date, who, from, to } = entry;
-		const saved = { date, amount, ...(who ? { who } : { from, to }) };
+		const { cost, index, date, who, from, to, refund } = entry;
+		const saved = { date, amount: who && refund ? -amount : amount, ...(who ? { who } : { from, to }) };
 		if (index < 0) cost.entries.push(saved);
 		else cost.entries[index] = saved;
 		cost.entries.sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -500,7 +501,7 @@
 	{/if}
 </form>
 
-<Sheet title={entry?.who !== undefined ? 'payment' : entry ? transfer(entry) : ''} bind:open={entryOpen}>
+<Sheet title={entry?.who !== undefined ? (entry.refund ? 'refund' : 'payment') : entry ? transfer(entry) : ''} bind:open={entryOpen}>
 	{#if entry}
 		{#key entry}
 			<form class="rename" onsubmit={saveEntry}>
@@ -510,6 +511,14 @@
 						{#each PEOPLE as p (p)}
 							<button type="button" role="radio" aria-checked={entry.who === p} class:chosen={entry.who === p} class={p} onclick={() => (entry.who = p)}>
 								<Face person={p} size={22} />{data.names[p]}
+							</button>
+						{/each}
+					</div>
+					<!-- Paid to the store, or refunded by it (counted against what that one paid) -->
+					<div class="payer" role="radiogroup" aria-label="payment or refund">
+						{#each [false, true] as refund (refund)}
+							<button type="button" role="radio" aria-checked={entry.refund === refund} class:chosen={entry.refund === refund} onclick={() => (entry.refund = refund)}>
+								{refund ? 'refund' : 'paid'}
 							</button>
 						{/each}
 					</div>
@@ -920,6 +929,9 @@
 		justify-content: center;
 		gap: 0.4rem;
 		border: 2px solid transparent;
+	}
+	.payer button.chosen {
+		border-color: var(--muted);
 	}
 	.payer button.chosen.cyan {
 		border-color: var(--cyan);
