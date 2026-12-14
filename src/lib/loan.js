@@ -31,6 +31,18 @@ export const formatAmount = (kr) => (kr === undefined || kr === null || kr === '
 // A percentage the same way: 43,87
 export const formatPercent = (value) => amountFormat.format(value);
 
+// part ÷ whole as a percentage, exactly, to many decimals ("43,966841042678251980577562..."):
+// from whole numbers (amounts in øre), with no rounding on the way. Anything else: as precise as
+// the number itself is.
+export function exactPercent(part, whole, decimals = 30) {
+	if (!Number.isInteger(part) || !Number.isInteger(whole) || !whole) return String(whole ? (part / whole) * 100 : part).replace('.', ',');
+	const sign = part < 0 !== whole < 0 && part !== 0 ? '-' : '';
+	const scaled = (BigInt(Math.abs(part)) * 100n * 10n ** BigInt(decimals)) / BigInt(Math.abs(whole));
+	const digits = scaled.toString().padStart(decimals + 1, '0');
+	const fraction = digits.slice(-decimals).replace(/0+$/, '').padEnd(2, '0'); // an exact end without its zeros
+	return `${sign}${digits.slice(0, -decimals)},${fraction}`;
+}
+
 export function addMonths(month, n) {
 	const [y, m] = month.split('-').map(Number);
 	const date = new Date(Date.UTC(y, m - 1 + n, 1));
@@ -369,7 +381,7 @@ export function compute(data, today = currentMonth()) {
 			const sum = left.cyan + left.mint;
 			const share = sum ? left.mint / sum : 0;
 			const fee = toOre(entry.lo ?? 0);
-			row.lo = { fee, share, owed: Math.round(fee * (1 - TAX_DEDUCTION) * share) };
+			row.lo = { fee, share, part: left.mint, whole: sum, owed: Math.round(fee * (1 - TAX_DEDUCTION) * share) };
 		}
 		rows.push(row);
 		// After the December payment the balances stand until 1 January: they are the debt on 31 December

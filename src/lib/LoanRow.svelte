@@ -1,10 +1,10 @@
 <script>
-	import Pct from '#lib/Pct.svelte';
+	import Percent from '#lib/Percent.svelte';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
 	import Check from '@lucide/svelte/icons/check';
 	import MoveLeft from '@lucide/svelte/icons/move-left';
 	import MoveRight from '@lucide/svelte/icons/move-right';
-	import { formatAmount, formatKr, formatPercent, parseAmount, PEOPLE, TAX_DEDUCTION } from '#lib/loan.js';
+	import { formatAmount, formatKr, parseAmount, PEOPLE, TAX_DEDUCTION } from '#lib/loan.js';
 	import { typing } from '#lib/loan.svelte.js';
 
 	// row: one month from compute(); entry: what the data file holds for that month
@@ -55,7 +55,6 @@
 	const bank = $derived(row.loan ? sum('min') : 0);
 	// What a payment really costs: less the tax it saves on its interest and fees (rentefradrag)
 	const actually = (s) => s.paid - Math.round(TAX_DEDUCTION * (s.interest + s.feePaid));
-	const part = (p, key) => formatPercent(sum(key) ? (row.people[p][key] / sum(key)) * 100 : 0);
 
 	// Swiping a row on a touch screen ticks or unticks a side: right for the left person, left for
 	// the right one. Vertical scrolling stays with the browser (touch-action), which cancels the swipe.
@@ -162,18 +161,18 @@
 						onchange={edited(p)}
 					/>
 				</span>
-				<span class="share" title="{names[p]}'s part of what the bank charges">{part(p, 'min')}<Pct /></span>
+				<span class="share" title="{names[p]}'s part of what the bank charges"><Percent part={row.people[p].min} whole={sum('min')} /></span>
 				</span>
 				<dl>
 					<dt title="paid, less the 22% tax saved on its interest and fees">actually</dt>
 					<dd>{formatKr(actually(s))}</dd>
 					<dt>principal</dt>
 					<dd>{formatKr(s.principal)}</dd>
-					<dt><span class="long">interest</span><span class="short">intere.</span> ({part(p, 'interest')}<Pct />)</dt>
+					<dt><span class="long">interest</span><span class="short">intere.</span> (<Percent part={row.people[p].interest} whole={sum('interest')} />)</dt>
 					<dd>{formatKr(s.interest)}</dd>
 					{#if p === 'mint'}
 						<!-- Iago's part of the LO fee: less 22%, by the principal left (3.9) -->
-						<dt>LO ({formatPercent(row.lo.share * 100)}<Pct />)</dt>
+						<dt>LO (<Percent part={row.lo.part} whole={row.lo.whole} />)</dt>
 						<dd>{formatKr(row.lo.owed)}</dd>
 					{/if}
 				</dl>

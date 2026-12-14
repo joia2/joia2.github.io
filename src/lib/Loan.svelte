@@ -1,6 +1,6 @@
 <script>
+	import Percent from '#lib/Percent.svelte';
 	import YearSummary from '#lib/YearSummary.svelte';
-	import Pct from '#lib/Pct.svelte';
 	import { onMount, tick } from 'svelte';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -17,7 +17,7 @@
 	import SaleCalculator from '#lib/SaleCalculator.svelte';
 	import Calculations from '#lib/Calculations.svelte';
 	import { loan, changed } from '#lib/loan.svelte.js';
-	import { compute, currentMonth, formatKr, monthsLeft as left, formatPercent, other, setValue, taxShares, PEOPLE } from '#lib/loan.js';
+	import { compute, currentMonth, formatKr, monthsLeft as left, other, setValue, taxShares, PEOPLE } from '#lib/loan.js';
 	import { ui } from '#lib/ui.svelte.js';
 
 	// The current month, refreshed when the page is shown again (the app may stay open past the 1st)
@@ -58,7 +58,6 @@
 	// This month's row, or the first one with a loan payment after it (before the take-over)
 	const thisRow = $derived(result?.rows.find((r) => r.loan && r.month >= today));
 	// What each person has paid in (egenkapital and principal), of the apartment's cost, in percent
-	const ownedShare = (p) => (Math.max(0, result.state.equity[p]) / (result.state.own.cyan + result.state.own.mint)) * 100;
 	const debtor = $derived(result && (result.state.debt > 0 ? 'cyan' : result.state.debt < 0 ? 'mint' : null));
 
 	// How far each half of the bar is filled: what that person has paid in, of their share
@@ -126,7 +125,7 @@
 					<!-- What this person has paid of the apartment so far: egenkapital and principal -->
 					<span class="owned">{formatKr(Math.max(0, result.state.equity[p]))} kr</span>
 					<span class="owned share">
-						{formatPercent(ownedShare(p))}<Pct />
+						<Percent part={Math.max(0, result.state.equity[p])} whole={result.state.own.cyan + result.state.own.mint} />
 						<button class="icon-button info small" onclick={() => (ui.ownedOpen = true)} aria-label="what each has paid">
 							<Info size={14} />
 						</button>
@@ -151,7 +150,7 @@
 			{#if tax}
 				<!-- Like the paid share: number, % and icon each a flex item, so on the right the % comes first -->
 				<span class="tax-value" title="{names[p]}'s share of the {tax.year} interest, for the tax return{tax.estimate ? ' (estimate)' : ''}">
-					{tax.estimate ? '~' : ''}{formatPercent(tax[p])}<Pct />
+					<Percent prefix={tax.estimate ? '~' : ''} part={result.interestPaid[tax.year][p]} whole={result.interestPaid[tax.year].cyan + result.interestPaid[tax.year].mint} />
 					<button class="icon-button info" onclick={() => (ui.yearsOpen = true)} aria-label="interest paid per year">
 						<Info size={16} />
 					</button>

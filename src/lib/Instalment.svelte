@@ -1,8 +1,8 @@
 <script>
-	import Pct from '#lib/Pct.svelte';
+	import Percent from '#lib/Percent.svelte';
 	import Face from '#lib/Face.svelte';
 	import Sheet from '#lib/Sheet.svelte';
-	import { formatKr, formatPercent, instalmentFor, PEOPLE } from '#lib/loan.js';
+	import { formatKr, instalmentFor, PEOPLE } from '#lib/loan.js';
 	// Each person's part of a month's bank instalment (samboerkontrakt 3.2), for any month.
 	// rows: the rows from compute() with a loan; start: the month to open on; open: bindable
 	let { rows, start, names, open = $bindable(false) } = $props();
@@ -10,7 +10,6 @@
 	const row = $derived(rows.find((r) => r.month === month) ?? rows[0]);
 	const balance = $derived({ cyan: row.people.cyan.balance, mint: row.people.mint.balance });
 	const result = $derived(instalmentFor(row, { balance, rate: row.rate, fee: row.fee }));
-	const share = (p) => (result.total ? result.people[p].total / result.total : 0);
 	// "2027 jan"
 	const label = (m) => `${m.slice(0, 4)} ${new Date(`${m}-01T12:00:00`).toLocaleDateString('en', { month: 'short' }).toLowerCase()}`;
 	const lines = $derived([
@@ -21,7 +20,7 @@
 		// The bank asks for whole kroner: the first month rounded down, the last up
 		...(result.people.cyan.rounding || result.people.mint.rounding ? [['rounding', (p) => formatKr(result.people[p].rounding)]] : []),
 		['instalment', (p) => formatKr(result.people[p].total)],
-		['share', (p) => formatPercent(share(p) * 100), true]
+		['share', (p) => ({ part: result.people[p].total, whole: result.total }), true]
 	]);
 </script>
 
@@ -33,7 +32,7 @@
 				{#each rows as r (r.month)}<option value={r.month}>{label(r.month)}</option>{/each}
 			</select>
 		</label>
-		<p class="terms">{formatPercent(row.rate)}<Pct /> · fee {formatKr(row.fee)} kr · bank {formatKr(result.total)} kr</p>
+		<p class="terms"><Percent value={row.rate} /> · fee {formatKr(row.fee)} kr · bank {formatKr(result.total)} kr</p>
 		<table>
 			<thead>
 				<tr>
@@ -47,7 +46,7 @@
 				{#each lines as [name, show, pct] (name)}
 					<tr class:total={name === 'instalment' || name === 'share'}>
 						<td>{name}</td>
-						{#each PEOPLE as p (p)}<td class="num">{show(p)}{#if pct}<Pct />{/if}</td>{/each}
+						{#each PEOPLE as p (p)}<td class="num">{#if pct}<Percent {...show(p)} />{:else}{show(p)}{/if}</td>{/each}
 					</tr>
 				{/each}
 				<tr>

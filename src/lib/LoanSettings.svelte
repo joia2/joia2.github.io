@@ -1,5 +1,5 @@
 <script>
-	import Pct from '#lib/Pct.svelte';
+	import Percent from '#lib/Percent.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import Send from '@lucide/svelte/icons/send';
 	import Coins from '@lucide/svelte/icons/coins';
@@ -27,7 +27,7 @@
 	import { onDestroy } from 'svelte';
 	import Hourglass from '@lucide/svelte/icons/hourglass';
 	import Landmark from '@lucide/svelte/icons/landmark';
-	import { addMonths, costSplit, currentMonth, formatAmount, formatKr, formatPercent, parseAmount, setValue, toOre, PEOPLE, TERM } from '#lib/loan.js';
+	import { addMonths, costSplit, currentMonth, formatAmount, formatKr, parseAmount, setValue, toOre, PEOPLE, TERM } from '#lib/loan.js';
 
 	// section: 'names' | 'apartment' (the apartment and its mortgage) | 'costs' (maintenance, improvements and objects)
 	let { section, onclose } = $props();
@@ -443,7 +443,7 @@
 						></textarea>
 						<span class="total"><Coins size={14} />{formatKr(split.total)} kr</span>
 						{#each PEOPLE as p (p)}
-							<span class="each">{@render initial(p)} {formatKr(split[p])} kr ({formatPercent(split.total ? (split[p] / split.total) * 100 : 0)}<Pct />)</span>
+							<span class="each">{@render initial(p)} {formatKr(split[p])} kr (<Percent part={split[p]} whole={split.total} />)</span>
 						{/each}
 					</div>
 					<button type="button" class="icon-button remove" onclick={() => costs.splice(i, 1)} aria-label="remove {label(c)}">

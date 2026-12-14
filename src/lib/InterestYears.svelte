@@ -1,18 +1,14 @@
 <script>
-	import Pct from '#lib/Pct.svelte';
+	import Percent from '#lib/Percent.svelte';
 	import Face from '#lib/Face.svelte';
 	import Sheet from '#lib/Sheet.svelte';
-	import { formatKr, formatPercent, other, PEOPLE } from '#lib/loan.js';
+	import { formatKr, other, PEOPLE } from '#lib/loan.js';
 
 	// What the skattemelding needs, per year: the interest and fees each person paid (rentefradrag)
 	// and what each owed on dec 31 (formue).
 	// interestPaid, yearEnd: from compute(); open: bindable, whether the popup shows
 	let { interestPaid, yearEnd, names, highlight, open = $bindable(false) } = $props();
 
-	const share = (values, p) => {
-		const sum = values.cyan + values.mint;
-		return sum ? formatPercent((values[p] / sum) * 100) : '–';
-	};
 	const years = $derived(Object.entries(interestPaid));
 	const ends = $derived(Object.entries(yearEnd ?? {}).filter(([, end]) => end.loan.cyan + end.loan.mint > 0));
 	// Who owed the other on dec 31, if anyone: debt above 0 means cyan owes mint
@@ -54,7 +50,7 @@
 						{#each PEOPLE as p (p)}
 							<td class="num">
 								{formatKr(paid[p])}
-								<span class="pct">{share(paid, p)}<Pct /></span>
+								<span class="pct">{#if paid.cyan + paid.mint}<Percent part={paid[p]} whole={paid.cyan + paid.mint} />{:else}–{/if}</span>
 							</td>
 						{/each}
 						<td class="num">{formatKr(paid.cyan + paid.mint)}</td>
@@ -96,7 +92,7 @@
 						{#each PEOPLE as p (p)}
 							<td class="num">
 								{formatKr(end.loan[p])}
-								<span class="pct">{share(end.loan, p)}<Pct /></span>
+								<span class="pct">{#if end.loan.cyan + end.loan.mint}<Percent part={end.loan[p]} whole={end.loan.cyan + end.loan.mint} />{:else}–{/if}</span>
 								{#if owes(end.debt) === p}
 									<span class="owed minus">owes {names[other(p)]} {formatKr(Math.abs(end.debt))}</span>
 								{:else if owes(end.debt) === other(p)}

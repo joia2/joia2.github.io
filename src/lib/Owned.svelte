@@ -1,8 +1,8 @@
 <script>
-	import Pct from '#lib/Pct.svelte';
+	import Percent from '#lib/Percent.svelte';
 	import Face from '#lib/Face.svelte';
 	import Sheet from '#lib/Sheet.svelte';
-	import { formatKr, formatPercent, toOre, PEOPLE } from '#lib/loan.js';
+	import { formatKr, toOre, PEOPLE } from '#lib/loan.js';
 
 	// What each person has paid of the apartment's cost and where it comes from. Each owns 50% (4.1).
 	// state: result.state from compute(); open: bindable, whether the popup shows
@@ -12,12 +12,12 @@
 	const owned = (p) => Math.max(0, state.equity[p]);
 	const signed = (ore) => (ore > 0 ? '+' : ore < 0 ? '−' : '') + formatKr(Math.abs(ore));
 	const lines = $derived([
-		['paid in %', (p) => formatPercent((owned(p) / value) * 100), true],
+		['paid in %', (p) => ({ part: owned(p), whole: value }), true],
 		['egenkapital', (p) => formatKr(toOre(egenkapital?.[p] ?? 0))],
 		['principal paid', (p) => formatKr(owned(p) - toOre(egenkapital?.[p] ?? 0))],
 		['paid in kr', (p) => formatKr(owned(p))],
 		['principal left', (p) => formatKr(state.balance[p])],
-		['ownership share', () => formatPercent(50), true],
+		['ownership share', () => ({ value: 50 }), true],
 		['covered', (p) => signed(state.covered[p])],
 		['overdue', (p) => formatKr(state.overdue?.[p] ?? 0)],
 		['maintain', (p) => formatKr(state.costs[p].maintenance)],
@@ -41,7 +41,7 @@
 				{#each lines as [label, show, pct], i (label)}
 					<tr class:total={i === 0 || label === 'paid in kr'}>
 						<td>{label}</td>
-						{#each PEOPLE as p (p)}<td class="num">{show(p)}{#if pct}<Pct />{/if}</td>{/each}
+						{#each PEOPLE as p (p)}<td class="num">{#if pct}<Percent {...show(p)} />{:else}{show(p)}{/if}</td>{/each}
 					</tr>
 				{/each}
 			</tbody>

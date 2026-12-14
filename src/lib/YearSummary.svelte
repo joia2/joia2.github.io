@@ -1,6 +1,6 @@
 <script>
-	import Pct from '#lib/Pct.svelte';
-	import { formatKr, formatPercent, other, PEOPLE } from '#lib/loan.js';
+	import Percent from '#lib/Percent.svelte';
+	import { formatKr, other, PEOPLE } from '#lib/loan.js';
 
 	// A year at a glance, after the next March, when the skattemelding opens: what each paid, and the two numbers for the skattemelding.
 	// rows: that year's months from compute(); paid: result.interestPaid[year]; end: result.yearEnd[year]
@@ -10,7 +10,6 @@
 	const total = (p, key) => loanRows.reduce((s, r) => s + r.people[p][key], 0);
 	// Not every month entered yet: counted at the minimum
 	const estimate = $derived(Boolean(paid?.estimate) || loanRows.some((r) => PEOPLE.some((p) => !r.people[p].typed && r.people[p].min)));
-	const share = (values, p) => formatPercent(values.cyan + values.mint ? (values[p] / (values.cyan + values.mint)) * 100 : 0);
 	const owes = $derived(end?.debt > 0 ? 'cyan' : end?.debt < 0 ? 'mint' : null);
 </script>
 
@@ -27,12 +26,12 @@
 			<dd>{formatKr(total(p, 'principal'))}</dd>
 			{#if paid}
 				<!-- Skattemelding: interest and fees that built up in the year (rentefradrag) -->
-				<dt><span class="long">interest</span><span class="short">intere.</span> + fees ({share(paid, p)}<Pct />)</dt>
+				<dt><span class="long">interest</span><span class="short">intere.</span> + fees (<Percent part={paid[p]} whole={paid.cyan + paid.mint} />)</dt>
 				<dd class="tax">{formatKr(paid[p])}</dd>
 			{/if}
 			{#if end}
 				<!-- Skattemelding: each person's part of the loan on dec 31 (gjeld) -->
-				<dt>loan dec 31 ({share(end.loan, p)}<Pct />)</dt>
+				<dt>loan dec 31 (<Percent part={end.loan[p]} whole={end.loan.cyan + end.loan.mint} />)</dt>
 				<dd class="tax">{formatKr(end.loan[p])}</dd>
 				{#if owes === p}
 					<dt class="minus">owes {names[other(p)]}</dt>

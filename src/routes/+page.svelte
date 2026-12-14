@@ -4,6 +4,7 @@
 	import Unlock from '#lib/Unlock.svelte';
 	import ChangePassword from '#lib/ChangePassword.svelte';
 	import Loan from '#lib/Loan.svelte';
+	import Precise from '#lib/Precise.svelte';
 	import LoanSettings from '#lib/LoanSettings.svelte';
 	import Sheet from '#lib/Sheet.svelte';
 	import { isUnlocked, session } from '#lib/session.svelte.js';
@@ -49,6 +50,7 @@
 	</p>
 {:else}
 	<Loan />
+	<Precise />
 	<Sheet title={SETTINGS[settings] ?? ''} bind:open={() => Boolean(settings), (open) => !open && home()}>
 		{#if settings}
 			{#key settings}<LoanSettings section={settings} onclose={home} />{/key}
