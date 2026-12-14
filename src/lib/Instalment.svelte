@@ -13,14 +13,16 @@
 	const share = (p) => (result.total ? result.people[p].total / result.total : 0);
 	// "2027 jan"
 	const label = (m) => `${m.slice(0, 4)} ${new Date(`${m}-01T12:00:00`).toLocaleDateString('en', { month: 'short' }).toLowerCase()}`;
-	const lines = [
+	const lines = $derived([
 		['loan left', (p) => formatKr(balance[p])],
 		['interest', (p) => formatKr(result.people[p].interest)],
 		['principal', (p) => formatKr(result.people[p].principal)],
 		['fee', (p) => formatKr(result.people[p].fee)],
+		// The bank asks for whole kroner: the first month rounded down, the last up
+		...(result.people.cyan.rounding || result.people.mint.rounding ? [['rounding', (p) => formatKr(result.people[p].rounding)]] : []),
 		['instalment', (p) => formatKr(result.people[p].total)],
 		['share', (p) => formatPercent(share(p) * 100), true]
-	];
+	]);
 </script>
 
 <Sheet title="instalment" bind:open>

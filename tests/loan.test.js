@@ -471,3 +471,12 @@ test('set-up costs: half each, deductible in the take-over year, nothing else ch
 	assert.equal(r.interestPaid[2026].mint - plain.interestPaid[2026].mint, 165000);
 	assert.deepEqual(r.rows, plain.rows);
 });
+
+test("the bank's own plan: whole kroner asked, 34 666 first, 42 216 after, 41 041 last", () => {
+	const d = { total: 8770310, takeover: '2026-12-08', egenkapital: { cyan: 400000, mint: 544310 }, payments: { '2027-01': { interest: 5.03, fee: 60 } } };
+	const rows = compute(d, '2027-01').rows.filter((x) => x.loan);
+	const asked = (x) => x.people.cyan.min + x.people.mint.min;
+	assert.deepEqual([asked(rows[0]), asked(rows[1]), asked(rows.at(-1))], [3466600, 4221600, 4104100]);
+	assert.ok(rows.every((x) => asked(x) % 100 === 0));
+	assert.equal(rows.length, 360);
+});

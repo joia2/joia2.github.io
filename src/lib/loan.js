@@ -167,6 +167,24 @@ export function compute(data, today = currentMonth()) {
 		if (active.some((p) => payment[p] === null)) Object.assign(payment, instalments(left, rate, Math.max(1, end.cyan - k + 1), payment));
 		if (k === 0) Object.assign(firstPayment, instalments(left, rate, TERM)); // as first set: 30 years
 
+		// The last payment settles whatever is left, so the part ends at exactly 0
+		// A first month shorter than a whole one: the bank charges interest for the days only, and
+		// takes the principal as if the month were whole, so the first payment is smaller
+		const dues = {};
+		for (const p of PEOPLE) {
+			const b = left[p];
+			const fewer = whole[p] - monthInterest[p];
+			const last = end[p] - k + 1 <= 1;
+			dues[p] = !b ? 0 : last ? b + monthInterest[p] : Math.min(payment[p] - Math.max(0, fewer), b + monthInterest[p]);
+		}
+		// The bank asks for whole kroner: the amount rounded down, the last one up. It still counts
+		// interest and principal to the øre, so the rounding is only in what is asked (and paid), and
+		// goes to the first one still paying.
+		const settles = active.some((p) => dues[p] === left[p] + monthInterest[p]);
+		const exact = dues.cyan + dues.mint;
+		const rounding = { cyan: 0, mint: 0 };
+		if (active.length) rounding[active[0]] = (settles ? Math.ceil : Math.floor)(exact / 100) * 100 - exact;
+
 		for (const p of PEOPLE) {
 			const b = left[p];
 			const i = active.indexOf(p);
@@ -177,12 +195,8 @@ export function compute(data, today = currentMonth()) {
 			const o = overdue[p];
 			const late = interestFor(o.principal + o.unpaid, Math.max(LATE_RATE, rate), days, yearDays(month));
 			o.late += late;
-			// The last payment settles whatever is left, so the part ends at exactly 0
-			// A first month shorter than a whole one: the bank charges interest for the days only, and
-			// takes the principal as if the month were whole, so the first payment is smaller
-			const fewer = whole[p] - interest;
-			const due = !b ? 0 : monthsLeft === 1 ? b + interest : Math.min(payment[p] - Math.max(0, fewer), b + interest);
-			const min = due + feeShare;
+			const due = dues[p];
+			const min = due + feeShare + rounding[p];
 			const overdueIn = overdueTotal(p);
 			const owed = min + overdueIn; // this month's minimum and what is overdue
 			const typed = isEntered(entry[p]);
@@ -201,6 +215,7 @@ export function compute(data, today = currentMonth()) {
 				feeDue: feeShare,
 				interestDue: interest,
 				principalDue: due - interest,
+				rounding: rounding[p], // in the minimum: what the bank asks beyond the exact amount (below 0: less)
 				short: Math.max(0, owed - paid),
 				extra: Math.max(0, paid - owed),
 				covered: 0, // below 0: covered by the other; above 0: covered for the other
@@ -229,7 +244,7 @@ export function compute(data, today = currentMonth()) {
 			const o = overdue[p];
 			// A covered amount counts as paid by the one it was paid for (3.4.1): what is overdue first,
 			// then the month's fee, interest and principal, then any extra
-			let rest = s.paid - s.covered;
+			let rest = s.paid - s.covered - s.rounding;
 			const take = (amount) => {
 				const x = Math.min(rest, amount);
 				rest -= x;
@@ -447,7 +462,8 @@ export function instalmentFor(row, { balance, rate, fee }) {
 		const feeShare = i < 0 ? 0 : i === 0 ? Math.ceil(fee / active.length) : Math.floor(fee / active.length);
 		const interest = same ? s.interestDue : monthInterest[p];
 		const due = same ? s.due : !b ? 0 : s.monthsLeft === 1 ? b + interest : Math.min(payment[p], b + interest);
-		people[p] = { interest, principal: due - interest, fee: feeShare, total: due + feeShare };
+		const rounding = same ? s.rounding : 0; // the bank asks for whole kroner (row's own month only)
+		people[p] = { interest, principal: due - interest, fee: feeShare, rounding, total: due + feeShare + rounding };
 	}
 	return { people, total: people.cyan.total + people.mint.total };
 }

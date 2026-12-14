@@ -31,8 +31,8 @@
 			lines: [
 				[
 					'bank instalment',
-					'total principal left × r ÷ (1 − (1 + r)^−months left), rounded up to whole kr; r = rate ÷ 12',
-					[`total principal left = ${kr(total)}`, `rate = ${pct(r.rate)}`, `months left = ${r.people.cyan.monthsLeft}`, `bank instalment = ${kr(sum('due'))}`]
+					'total principal left × r ÷ (1 − (1 + r)^−months left), rounded up to whole kr; r = rate ÷ 12. The bank asks for whole kroner: a shorter first month rounded down, the last one up (interest and principal still to the øre)',
+					[`total principal left = ${kr(total)}`, `rate = ${pct(r.rate)}`, `months left = ${r.people.cyan.monthsLeft}`, `bank instalment = ${kr(sum('due'))}`, ...(sum('rounding') ? [`rounding = ${kr(sum('rounding'))}`, `asked = ${kr(sum('due') + sum('rounding'))}`] : [])]
 				],
 				[
 					'each one’s instalment',
@@ -44,7 +44,7 @@
 				],
 				[
 					'each one pays',
-					'own instalment + fee ÷ 2 (all the fee once the other has repaid)',
+					'own instalment + fee ÷ 2 (all the fee once the other has repaid), with any rounding',
 					[`fee = ${kr(r.fee)}`, `${a} = ${kr(r.people.cyan.min)}`, `${b} = ${kr(r.people.mint.min)}`]
 				]
 			]
