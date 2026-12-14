@@ -459,6 +459,29 @@ export function saleSplit(state, price, costs) {
 	return { loanLeft, net, half, proceeds, settled, gets };
 }
 
+// The effective rate (effektiv rente) from a month on: the yearly rate at which what is still owed
+// then equals every payment asked from that month on (fees included, at the rates entered, as the
+// bank's own figure takes announced changes into account), counted by days. From the first month,
+// the loan's set-up costs too. In percent, or null.
+export function effectiveRate(result, data, month) {
+	const rows = result.rows.filter((r) => r.loan);
+	const k = rows.findIndex((r) => r.month === month);
+	if (k < 0) return null;
+	const day = (m) => Date.parse(`${m}-01`);
+	const start = k === 0 ? Date.parse(data.takeover ?? `${addMonths(rows[0].month, -1)}-01`) : day(rows[k - 1].month);
+	const owed = rows[k].people.cyan.balance + rows[k].people.mint.balance - (k === 0 ? toOre(data.setupCosts ?? 0) : 0);
+	const flows = rows.slice(k).map((r) => [(day(r.month) - start) / 864e5 / 365, r.people.cyan.min + r.people.mint.min]);
+	const worth = (i) => flows.reduce((sum, [t, amount]) => sum + amount * (1 + i) ** -t, 0) - owed;
+	let low = 0;
+	let high = 1;
+	for (let n = 0; n < 60; n++) {
+		const mid = (low + high) / 2;
+		if (worth(mid) > 0) low = mid;
+		else high = mid;
+	}
+	return low * 100;
+}
+
 // A month's instalment per person (samboerkontrakt 3.2), with the rate, fee or parts changed: what
 // the calculator shows. Unchanged values give the row's own numbers. Amounts in øre.
 export function instalmentFor(row, { balance, rate, fee }) {

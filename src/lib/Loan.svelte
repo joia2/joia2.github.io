@@ -17,7 +17,7 @@
 	import SaleCalculator from '#lib/SaleCalculator.svelte';
 	import Calculations from '#lib/Calculations.svelte';
 	import { loan, changed } from '#lib/loan.svelte.js';
-	import { compute, currentMonth, formatKr, monthsLeft as left, other, setValue, taxShares, PEOPLE } from '#lib/loan.js';
+	import { compute, currentMonth, effectiveRate, formatKr, monthsLeft as left, other, setValue, taxShares, PEOPLE } from '#lib/loan.js';
 	import { ui } from '#lib/ui.svelte.js';
 
 	// The current month, refreshed when the page is shown again (the app may stay open past the 1st)
@@ -194,6 +194,7 @@
 				{names}
 				entry={loan.data.payments[row.month] ?? {}}
 				first={row.month === first}
+				effective={row.loan ? effectiveRate(result, loan.data, row.month) : null}
 				onedit={edit(row.month)}
 			/>
 			{#each summaries.get(row.month) ?? [] as year (year)}

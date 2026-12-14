@@ -8,7 +8,8 @@
 	import { typing } from '#lib/loan.svelte.js';
 
 	// row: one month from compute(); entry: what the data file holds for that month
-	let { row, entry, first, today, names, onedit } = $props();
+	// effective: the effective rate from this month on (effektiv rente), in percent
+	let { row, entry, first, today, names, effective, onedit } = $props();
 
 	// "2026 dec": the payment made on 1 December 2026
 	const label = $derived(
@@ -133,6 +134,10 @@
 					</span>
 				{/if}
 				</span>
+				{#if effective != null}
+					<!-- With the fees, as the bank shows it (effektiv rente) -->
+					<span class="effective">effective <Percent value={effective} /></span>
+				{/if}
 			</div>
 		{/if}
 
@@ -454,6 +459,11 @@
 	}
 	.mid input:focus {
 		border-color: var(--accent);
+	}
+	.effective {
+		font-size: 0.62rem;
+		color: var(--muted);
+		white-space: nowrap;
 	}
 	.rates {
 		display: flex;
